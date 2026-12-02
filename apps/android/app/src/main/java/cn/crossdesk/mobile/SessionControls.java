@@ -186,7 +186,12 @@ final class SessionControls extends FrameLayout {
     private void toggleMouse(){cancelMouseInput();mouseVisible=!mouseVisible;mouseCollapsed=false;dockIdle=false;closeMenu();positionMouse();}
     private void collapseMouse(){
         cancelMouseInput();mouseCollapsed=true;dockIdle=false;dockDragging=false;closeMenu();
-        if(mouseBar!=null){dockX=mouseBar.getX();dockY=mouseBar.getY();}
+        // Dock at the phone's right edge, just below the built-in control orb,
+        // matching how the orb itself hides against the screen edge.
+        dockDockedLeft=false;
+        float orbBottom=orb.getY()+orb.getHeight();
+        dockX=getWidth()-ui.dp(44);
+        dockY=bound(orbBottom+ui.dp(6),ui.dp(8),getHeight()-ui.dp(44)-ui.dp(8));
         positionMouse();
     }
     private void expandMouse(){cancelMouseInput();mouseCollapsed=false;mouseVisible=true;dockIdle=false;closeMenu();positionMouse();}
@@ -325,6 +330,7 @@ final class SessionControls extends FrameLayout {
             menuColumns=controlColumns();
             java.util.List<Integer> visibleControls=new java.util.ArrayList<>();
             for(int index=0;index<labels.length;index++){
+                if (index == 1 || index == 2) continue; // always keep the virtual mouse visible in absolute mode
                 if (index == 12 && (gameActive || gameSession == null || !gameSession.supportsNativeTouch())) continue;
                 if (gameVideo != null && gameVideo.nativeTouchEnabled() && (index == 1 || index == 2)) continue;
                 if(gameActive&&index<=2)continue;

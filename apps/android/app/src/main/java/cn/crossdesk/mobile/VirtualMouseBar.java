@@ -85,7 +85,8 @@ final class VirtualMouseBar extends FrameLayout {
         close.setTextColor(Color.WHITE);
         close.setGravity(Gravity.CENTER);
         close.setContentDescription(L10n.tr("收起鼠标"));
-        close.setBackground(ui.background(0xFF1C1C1E, 13)); // full circle at 26dp
+        close.setBackground(null);
+        close.setShadowLayer(2.5f, 0, 0, 0xFF000000); // bare X stays legible on any desktop
         FrameLayout.LayoutParams closeParams = new FrameLayout.LayoutParams(
                 ui.dp(26), ui.dp(26), Gravity.TOP | Gravity.RIGHT);
         closeParams.rightMargin = ui.dp(-9); // half outside the panel edge
