@@ -23,8 +23,8 @@ import android.widget.TextView;
 @SuppressLint("ViewConstructor")
 final class VirtualMouseBar extends FrameLayout {
     // Mouse silhouette geometry, in dp, shared by the graphic and the hot zones.
-    private static final int PAD = 4, HALF_W = 48, SPLIT_Y = 58;
-    static final int WIDTH_DP = 112, HEIGHT_DP = 152;
+    private static final int PAD = 4, HALF_W = 48, SPLIT_Y = 68;
+    static final int WIDTH_DP = 112, HEIGHT_DP = 160;
     final FrameLayout dragHandle;
     final int pointerLift;
     private final Path pointer = new Path();
@@ -63,8 +63,8 @@ final class VirtualMouseBar extends FrameLayout {
         addView(keys[2], right);
 
         FrameLayout.LayoutParams wheel = new FrameLayout.LayoutParams(
-                ui.dp(18), ui.dp(28), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        wheel.topMargin = ui.dp(PAD + 5);
+                ui.dp(24), ui.dp(42), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        wheel.topMargin = ui.dp(PAD + 6);
         addView(keys[1], wheel);
 
         // Palm rest: a large, obvious grab area covering the lower half of the mouse.
@@ -190,11 +190,14 @@ final class VirtualMouseBar extends FrameLayout {
     private final class MouseGraphic extends View {
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint seam = new Paint(Paint.ANTI_ALIAS_FLAG);
         MouseGraphic(Context ctx) {
             super(ctx);
             fill.setColor(0xFFF4F6F9); fill.setStyle(Paint.Style.FILL);
             stroke.setColor(0xFF9AA7B5); stroke.setStyle(Paint.Style.STROKE);
             stroke.setStrokeWidth(1.4f);
+            seam.setColor(0xFF6C7B8C); seam.setStyle(Paint.Style.STROKE);
+            seam.setStrokeWidth(2.2f);
         }
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
@@ -211,15 +214,17 @@ final class VirtualMouseBar extends FrameLayout {
             body.close();
             canvas.drawPath(body, fill);
             canvas.drawPath(body, stroke);
-            // Vertical seam separates left and right buttons.
-            canvas.drawLine(cx, top + 2 * d, cx, splitY, stroke);
-            // Wheel slot, aligned with the wheel hot zone above it.
-            float wh = 3 * d;
-            canvas.drawRoundRect(new RectF(cx - wh, top + 5 * d, cx + wh, top + 33 * d), wh, wh, stroke);
+            // Clear seams: left vs right button, and buttons vs palm rest.
+            canvas.drawLine(cx, top + 3 * d, cx, splitY - 2 * d, seam);
+            canvas.drawLine(cx - halfW + 5 * d, splitY, cx + halfW - 5 * d, splitY, seam);
+            // Wheel slot matches the enlarged wheel hot zone.
+            float wh = 7 * d;
+            canvas.drawRoundRect(new RectF(cx - wh, top + 6 * d, cx + wh, top + 48 * d), wh, wh, seam);
         }
     }
 
     /** Flat, uniformly colored treads follow the finger, wrapping every 5 dp. */
+    private static final int TREAD_W = 14, TREAD_H = 42;
     private static final class WheelKey extends TextView {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path clip = new Path();
@@ -227,7 +232,7 @@ final class VirtualMouseBar extends FrameLayout {
         private float phase = 2;
         WheelKey(MobileUi ui) {
             super(ui.context); density = getResources().getDisplayMetrics().density;
-            clip.addRoundRect(new RectF(0,0,12,24),2,2,Path.Direction.CW);
+            clip.addRoundRect(new RectF(0,0,TREAD_W,TREAD_H),3,3,Path.Direction.CW);
         }
         void advance(float distance) {
             phase = (phase + distance / density * .65f) % 5;
@@ -236,13 +241,13 @@ final class VirtualMouseBar extends FrameLayout {
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             canvas.save();
-            canvas.translate((getWidth()-12*density)/2f, (getHeight()-24*density)/2f);
+            canvas.translate((getWidth()-TREAD_W*density)/2f, (getHeight()-TREAD_H*density)/2f);
             canvas.scale(density,density);
             canvas.clipPath(clip);
             paint.setColor(getCurrentTextColor());
-            for (int i=-1;i<=6;i++) {
+            for (int i=-1;i<=9;i++) {
                 float y=i*5+phase;
-                canvas.drawRect(0,y,12,y+1.5f,paint);
+                canvas.drawRect(0,y,TREAD_W,y+1.5f,paint);
             }
             canvas.restore();
         }
