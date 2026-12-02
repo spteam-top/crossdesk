@@ -42,11 +42,14 @@ final class RemoteViewport {
     float normalizedX(float x) { return clamp((x - left()) / Math.max(1, width()), 0, 1); }
     float normalizedY(float y) { return clamp((y - top()) / Math.max(1, height()), 0, 1); }
 
-    // Translate the desktop just enough to keep the hot spot and its attached keys reachable.
+    // Translate the desktop just enough to keep the hot spot reachable. The bar's
+    // graphic may hang off-screen: the pointer itself can reach the very edge so
+    // icons at the screen border stay clickable. Only a small margin is reserved.
     void fitMouseBar(float x, float y, float maxX, float maxY) {
         float px = left() + x * width(), py = top() + y * height();
-        offsetX += clamp(px, 0, maxX) - px;
-        offsetY += clamp(py, 0, maxY) - py;
+        float edge = 2; // dp-ish px kept at the border
+        offsetX += clamp(px, -edge, containerWidth + edge) - px;
+        offsetY += clamp(py, -edge, containerHeight + edge) - py;
     }
 
     void zoomBy(float factor, float focusX, float focusY) {

@@ -293,7 +293,15 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
             y=viewport.normalizedY(py);
         }
         lastX=px;lastY=py;
-        if (virtualMouse != null && !hardware) { aimMouseBar(); return true; }
+        if (virtualMouse != null && !hardware) {
+            // A finger tap on the picture must act where the finger touched, not
+            // snap back to the floating bar. The bar's own buttons keep their
+            // separate touch handling, so direct screen taps now work too.
+            x = viewport.normalizedX(px);
+            y = viewport.normalizedY(py);
+            mouseInput.move(x, y); cursor.invalidate();
+            return true;
+        }
         mouseInput.move(x,y); cursor.invalidate();
         return true;
     }
@@ -517,7 +525,9 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
         // GestureDetector calls performClick only after resolving tap vs drag/long press.
         @android.annotation.SuppressLint("ClickableViewAccessibility")
         @Override public boolean onTouchEvent(MotionEvent event) { return touch(event); }
-        @Override public boolean performClick() { super.performClick(); aimMouseBar(); click(1, 2); return true; }
+        // Click where the finger actually touched. Do not aim back at the floating
+        // bar here: a direct screen tap should act on the icon under the finger.
+        @Override public boolean performClick() { super.performClick(); click(1, 2); return true; }
         @Override protected void onDraw(Canvas canvas) {
             if (virtualMouse != null && !Float.isNaN(virtualX)) {
                 virtualMouse.drawPointer(canvas, viewport.left() + virtualX * viewport.width(),

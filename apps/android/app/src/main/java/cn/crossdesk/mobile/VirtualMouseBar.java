@@ -1,24 +1,30 @@
 package cn.crossdesk.mobile;
 
 import android.annotation.SuppressLint;
+import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.Gravity;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Touch ownership continues outside the original key bounds. */
+/**
+ * One complete mouse graphic. The left button, wheel and right button are
+ * transparent hot zones drawn on the mouse itself, and the palm rest is a large
+ * grab area for repositioning. Touch ownership continues outside each key's
+ * original bounds so a drag can keep going past the small button face.
+ */
 @SuppressLint("ViewConstructor")
-final class VirtualMouseBar extends LinearLayout {
-    static final int WIDTH_DP = 140, HEIGHT_DP = 68;
+final class VirtualMouseBar extends FrameLayout {
+    // Mouse silhouette geometry, in dp, shared by the graphic and the hot zones.
+    private static final int PAD = 4, HALF_W = 48, SPLIT_Y = 58;
+    static final int WIDTH_DP = 112, HEIGHT_DP = 152;
     final FrameLayout dragHandle;
     final int pointerLift;
     private final Path pointer = new Path();
@@ -31,30 +37,42 @@ final class VirtualMouseBar extends LinearLayout {
     VirtualMouseBar(MobileUi ui, RemoteMouseInput input) {
         super(ui.context); this.ui = ui; this.input = input;
         pointerLift = ui.dp(24);
-        setOrientation(VERTICAL);
         pointer.moveTo(0, 0);
         pointer.lineTo(1, 16); pointer.lineTo(5, 12);
         pointer.lineTo(9, 19); pointer.lineTo(12, 17);
         pointer.lineTo(8, 10); pointer.lineTo(15, 10);
         pointer.close();
-        GradientDrawable shell = ui.background(Color.WHITE, 18);
-        shell.setStroke(ui.dp(.5f), 0xFFD4DAE2);
-        setBackground(shell);
         setMotionEventSplittingEnabled(true);
-        dragHandle = new FrameLayout(ui.context);
-        dragHandle.setContentDescription(L10n.tr("拖动虚拟鼠标"));
-        View grip = new View(ui.context);
-        grip.setBackground(ui.background(MobileUi.SECONDARY, 2));
-        dragHandle.addView(grip, new FrameLayout.LayoutParams(ui.dp(28), ui.dp(3), Gravity.CENTER));
-        addView(dragHandle, new LayoutParams(LayoutParams.MATCH_PARENT, ui.dp(20)));
-        LinearLayout row = ui.row();
-        row.setPadding(ui.dp(4), 0, ui.dp(4), 0);
-        row.setMotionEventSplittingEnabled(true);
-        addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, ui.dp(48)));
+
+        // The mouse picture fills the whole view; buttons sit on top of it.
+        addView(new MouseGraphic(ui.context),
+                new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
         keys[0] = key(L10n.tr("鼠标左键，按住并拖动，松开结束拖拽"), 0);
         keys[1] = key(L10n.tr("鼠标滚轮，上下滑动，可滑出按键范围"), 1);
         keys[2] = key(L10n.tr("鼠标右键，按住并拖动，松开结束拖拽"), 2);
-        for (TextView key : keys) row.addView(key, new LayoutParams(0, ui.dp(44), 1));
+
+        FrameLayout.LayoutParams left = new FrameLayout.LayoutParams(
+                ui.dp(HALF_W), ui.dp(SPLIT_Y - PAD), Gravity.TOP | Gravity.LEFT);
+        left.leftMargin = ui.dp(PAD); left.topMargin = ui.dp(PAD);
+        addView(keys[0], left);
+
+        FrameLayout.LayoutParams right = new FrameLayout.LayoutParams(
+                ui.dp(HALF_W), ui.dp(SPLIT_Y - PAD), Gravity.TOP | Gravity.RIGHT);
+        right.rightMargin = ui.dp(PAD); right.topMargin = ui.dp(PAD);
+        addView(keys[2], right);
+
+        FrameLayout.LayoutParams wheel = new FrameLayout.LayoutParams(
+                ui.dp(18), ui.dp(28), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        wheel.topMargin = ui.dp(PAD + 5);
+        addView(keys[1], wheel);
+
+        // Palm rest: a large, obvious grab area covering the lower half of the mouse.
+        dragHandle = new FrameLayout(ui.context);
+        dragHandle.setContentDescription(L10n.tr("按住鼠标图案拖动"));
+        addView(dragHandle, new FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, ui.dp(HEIGHT_DP - SPLIT_Y - PAD), Gravity.BOTTOM));
+
         input.didCancel = this::resetTouches;
         setContentDescription(L10n.tr("虚拟鼠标"));
     }
@@ -143,23 +161,64 @@ final class VirtualMouseBar extends LinearLayout {
         });
         return key;
     }
+
+    // Transparent hot zones over the drawing: no square button faces. Pressing a
+    // button half tints that half of the mouse; the wheel key draws its own treads.
     private void highlight(TextView key, int index, boolean pressed) {
         key.setPressed(pressed);
-        key.setTextColor(pressed ? Color.WHITE : 0xB8303640);
-        // Narrow only the wheel's visible face; its 44 × 44 dp target remains.
-        GradientDrawable face = ui.background(pressed ? MobileUi.BLUE : 0xFFEDF0F4, 6);
-        float left = ui.dp(index == 0 ? 14 : 6), right = ui.dp(index == 2 ? 14 : 6);
-        face.setCornerRadii(new float[]{left,left,right,right,right,right,left,left});
-        int horizontal = ui.dp(index == 1 ? 13 : 1), vertical = ui.dp(index == 1 ? 7 : 2);
-        key.setBackground(new InsetDrawable(face, horizontal, vertical, horizontal, vertical));
+        if (index == 1) {
+            key.setTextColor(pressed ? MobileUi.BLUE : 0xFF8A97A6);
+            key.setBackground(null);
+        } else {
+            key.setTextColor(Color.TRANSPARENT);
+            key.setBackground(pressed ? ui.background(0x446BB6F5, 8) : null);
+        }
     }
+
     void cancelInput() {
         input.releaseAll();
     }
+
     private void resetTouches() {
         generation++;
         for (int i=0;i<keys.length;i++) if (keys[i] != null) highlight(keys[i], i, false);
     }
+
+    /** A real mouse silhouette: split left/right button line and a wheel slot are
+     *  all part of the one drawing the hot zones sit on. */
+    @SuppressLint("ViewConstructor")
+    private final class MouseGraphic extends View {
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        MouseGraphic(Context ctx) {
+            super(ctx);
+            fill.setColor(0xFFF4F6F9); fill.setStyle(Paint.Style.FILL);
+            stroke.setColor(0xFF9AA7B5); stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeWidth(1.4f);
+        }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float d = getResources().getDisplayMetrics().density;
+            float cx = getWidth() / 2f, top = PAD * d, bottom = getHeight() - PAD * d;
+            float halfW = Math.min(getWidth() / 2f - 6 * d, HALF_W * d);
+            float splitY = top + SPLIT_Y * d;
+            Path body = new Path();
+            body.moveTo(cx, top);
+            body.quadTo(cx + halfW, top, cx + halfW, splitY);
+            body.quadTo(cx + halfW, bottom, cx, bottom);
+            body.quadTo(cx - halfW, bottom, cx - halfW, splitY);
+            body.quadTo(cx - halfW, top, cx, top);
+            body.close();
+            canvas.drawPath(body, fill);
+            canvas.drawPath(body, stroke);
+            // Vertical seam separates left and right buttons.
+            canvas.drawLine(cx, top + 2 * d, cx, splitY, stroke);
+            // Wheel slot, aligned with the wheel hot zone above it.
+            float wh = 3 * d;
+            canvas.drawRoundRect(new RectF(cx - wh, top + 5 * d, cx + wh, top + 33 * d), wh, wh, stroke);
+        }
+    }
+
     /** Flat, uniformly colored treads follow the finger, wrapping every 5 dp. */
     private static final class WheelKey extends TextView {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
