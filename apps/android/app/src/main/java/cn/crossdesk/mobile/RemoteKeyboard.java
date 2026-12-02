@@ -261,12 +261,9 @@ final class RemoteKeyboard extends LinearLayout {
         // Windows key lives in the native IME toolbar: a lone press must open Start,
         // not toggle the modifier state used by the computer keyboard.
         if(!computer&&hostPlatform.equals("windows")){
-            // Windows-logo key: the Win 11 four-square mark instead of text.
-            View win=ui.icon("win",0xFF1C1C1E);
-            win.setClickable(true);win.setFocusable(true);
+            TextView win=button("Win",()->{if(prepareShortcut())actions.chord(91,new int[0]);});
             win.setContentDescription("Win, "+L10n.tr("开始菜单"));
-            win.setOnClickListener(v->{if(prepareShortcut())actions.chord(91,new int[0]);});
-            quickKeys.addView(win,new LayoutParams(ui.dp(44),ui.dp(44)));
+            quickKeys.addView(win,new LayoutParams(-2,ui.dp(44)));
         }
         for(RemoteShortcuts.Item item:shortcutPanel.store.pinned(hostPlatform)){TextView key=button(item.title(),()->sendShortcut(item));key.setContentDescription(item.title()+", "+item.chord());quickKeys.addView(key,new LayoutParams(-2,ui.dp(44)));}
         // No 密码 key here any more: the control menu has the 解锁 button.

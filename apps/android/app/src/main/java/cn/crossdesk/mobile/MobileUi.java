@@ -141,12 +141,6 @@ final class MobileUi {
                     paint.setStyle(Paint.Style.FILL);c.drawCircle(7,8,5,paint);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(4);path(c,10,11,19,20);path(c,15,16,18,13);path(c,18,19,21,16);
                     paint.setStyle(Paint.Style.FILL);int keyColor=paint.getColor();paint.setColor(Color.WHITE);c.drawCircle(6,7,1.5f,paint);paint.setColor(keyColor);break;
                 case "unlock":c.drawRoundRect(5,10,19,22,2,2,paint);c.drawArc(8,2,16,15,180,150,false,paint);c.drawPoint(12,16,paint);break;
-                case "win":
-                    // Windows 11 logo: four solid squares, dark fill.
-                    paint.setStyle(Paint.Style.FILL);
-                    for(int gy=0;gy<2;gy++)for(int gx=0;gx<2;gx++)
-                        c.drawRect(3+gx*9.5f,3+gy*9.5f,11.5f+gx*9.5f,11.5f+gy*9.5f,paint);
-                    paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.7f);break;
                 case "clipboard":c.drawRoundRect(4,4,20,22,2,2,paint);c.drawRoundRect(8,2,16,7,2,2,paint);break;
                 case "eye":path(c,2,12,6,7,12,5,18,7,22,12,18,17,12,19,6,17,2,12);c.drawCircle(12,12,3,paint);break;
                 case "eye_off":

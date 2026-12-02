@@ -238,8 +238,9 @@ final class VirtualMouseBar extends FrameLayout {
             // Square panel body: small even corners instead of a mouse silhouette.
             canvas.drawRoundRect(new RectF(left, top, right, bottom), corner, corner, fill);
             canvas.drawRoundRect(new RectF(left, top, right, bottom), corner, corner, stroke);
-            // Clear seams: left vs right button, and buttons vs palm rest.
-            canvas.drawLine(cx, BUTTON_TOP * d, cx, splitY - 2 * d, seam);
+            // Clear seams: left vs right button (the seam ends with the wheel,
+            // not below it), and buttons vs palm rest.
+            canvas.drawLine(cx, BUTTON_TOP * d, cx, (WHEEL_TOP + WHEEL_H) * d, seam);
             canvas.drawLine(left + 4 * d, splitY, right - 4 * d, splitY, seam);
             // Rectangular wheel strip, slightly wider than the treads so the
             // scrolling lines stay fully inside the frame.
