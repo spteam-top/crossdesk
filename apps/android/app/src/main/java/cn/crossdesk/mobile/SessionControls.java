@@ -28,7 +28,9 @@ final class SessionControls extends FrameLayout {
     private final RemoteKeyboard keyboard;
     private final IntConsumer keyboardInsetChanged;
     private VirtualMouseBar mouseBar;
-    private boolean mouseVisible = true, pictureInPicture;
+    private View mouseDock;
+    private float dockX = -1, dockY = -1;
+    private boolean mouseVisible = true, mouseCollapsed = false, pictureInPicture;
     private ScrollView menuScroll;
     private int menuColumns=3;
     private final ViewTreeObserver.OnGlobalLayoutListener legacyKeyboardLayout=this::legacyKeyboardLayout;
@@ -162,6 +164,16 @@ final class SessionControls extends FrameLayout {
         safeArea.addView(bar,controlsIndex,new FrameLayout.LayoutParams(ui.dp(VirtualMouseBar.WIDTH_DP),ui.dp(VirtualMouseBar.HEIGHT_DP),Gravity.TOP|Gravity.LEFT));
         drag(bar.dragHandle,bar,null);
         bar.setVisibility(GONE);
+        bar.setOnCollapse(this::collapseMouse);
+        // Collapsed mouse dock: a small draggable mouse chip. Tap to expand again.
+        mouseDock=ui.iconButton("mouse",L10n.tr("展开虚拟鼠标"),this::expandMouse);
+        ((FrameLayout)mouseDock).removeAllViews();
+        ((FrameLayout)mouseDock).addView(ui.icon("mouse",MobileUi.BLUE),new LayoutParams(ui.dp(22),ui.dp(22),Gravity.CENTER));
+        mouseDock.setBackground(ui.background(0xFFF5F5F7,22));
+        mouseDock.setElevation(ui.dp(7));
+        safeArea.addView(mouseDock,controlsIndex,new FrameLayout.LayoutParams(ui.dp(44),ui.dp(44),Gravity.TOP|Gravity.LEFT));
+        dragDock(mouseDock);
+        mouseDock.setVisibility(GONE);
     }
     void cancelMouseInput(){if(gameVideo!=null)gameVideo.releaseMouse();if(mouseBar!=null)mouseBar.cancelInput(); if(gameActive)gamePad.release();}
     void setPictureInPicture(boolean value){
@@ -169,22 +181,38 @@ final class SessionControls extends FrameLayout {
         if(value){cancelMouseInput();closeMenu();closeKeyboard();}
         setVisibility(value?GONE:VISIBLE);positionMouse();updateOrbIdleTimer();
     }
-    private void toggleMouse(){cancelMouseInput();mouseVisible=!mouseVisible;closeMenu();positionMouse();}
+    private void toggleMouse(){cancelMouseInput();mouseVisible=!mouseVisible;mouseCollapsed=false;closeMenu();positionMouse();}
+    private void collapseMouse(){
+        cancelMouseInput();mouseCollapsed=true;closeMenu();
+        if(mouseBar!=null){dockX=mouseBar.getTranslationX();dockY=mouseBar.getTranslationY();}
+        positionMouse();
+    }
+    private void expandMouse(){cancelMouseInput();mouseCollapsed=false;mouseVisible=true;closeMenu();positionMouse();}
     private void positionMouse(){
         if(mouseBar==null)return;
-        boolean visible=!gameActive&&(gameVideo==null||!gameVideo.nativeTouchEnabled())&&!pictureInPicture&&mouseVisible&&waiting.getVisibility()==GONE;
-        if (!visible) {
+        boolean mouseReady=!gameActive&&(gameVideo==null||!gameVideo.nativeTouchEnabled())&&!pictureInPicture&&mouseVisible&&!mouseCollapsed&&waiting.getVisibility()==GONE;
+        if (!mouseReady) {
             if (mouseBar.getVisibility() == VISIBLE) cancelMouseInput();
             mouseBar.setVisibility(GONE);
             gameVideo.positionMouseBar(null, 0, 0);
-            return;
+        } else {
+            float height = ui.dp(VirtualMouseBar.HEIGHT_DP);
+            float maxY = getHeight() - height - ui.dp(8);
+            if (keyboard.isOpen() && keyboard.getHeight() > 0)
+                maxY = Math.min(maxY, keyboard.getY() - height - ui.dp(6));
+            gameVideo.positionMouseBar(mouseBar, getWidth() - ui.dp(VirtualMouseBar.WIDTH_DP + 8), maxY);
+            mouseBar.setVisibility(VISIBLE);
         }
-        float height = ui.dp(VirtualMouseBar.HEIGHT_DP);
-        float maxY = getHeight() - height - ui.dp(8);
-        if (keyboard.isOpen() && keyboard.getHeight() > 0)
-            maxY = Math.min(maxY, keyboard.getY() - height - ui.dp(6));
-        gameVideo.positionMouseBar(mouseBar, getWidth() - ui.dp(VirtualMouseBar.WIDTH_DP + 8), maxY);
-        mouseBar.setVisibility(VISIBLE);
+        // The dock appears exactly when the full mouse is intentionally collapsed.
+        if(mouseDock!=null){
+            boolean dockReady=!gameActive&&(gameVideo==null||!gameVideo.nativeTouchEnabled())&&!pictureInPicture&&mouseCollapsed&&waiting.getVisibility()==GONE;
+            if(dockReady){
+                dockX=bound(dockX,0,getWidth()-ui.dp(44));
+                dockY=bound(dockY,ui.dp(8),getHeight()-ui.dp(44)-ui.dp(8));
+                mouseDock.setTranslationX(dockX);mouseDock.setTranslationY(dockY);
+            }
+            mouseDock.setVisibility(dockReady?VISIBLE:GONE);
+        }
     }
     void setMuted(boolean value){muted=value;if(menu!=null&&menuPage.equals("controls"))openMenu("controls");}
     void videoSize(int width,int height){waiting.setVisibility(GONE);if(gameActive)gamePad.setVisibility(VISIBLE);positionMouse();}
@@ -550,6 +578,42 @@ final class SessionControls extends FrameLayout {
                         pointer = -1;
                         if (edgeTick != null) { v.removeCallbacks(edgeTick); edgeTick = null; }
                         break;
+                }
+                return true;
+            }
+        });
+    }
+    @android.annotation.SuppressLint("ClickableViewAccessibility") // Tap dispatches performClick; dragging only repositions the dock.
+    private void dragDock(View dock){
+        dock.setOnTouchListener(new View.OnTouchListener() {
+            float startX,startY,originX,originY;
+            boolean moved;
+            int pointer=-1;
+            @Override public boolean onTouch(View v, MotionEvent event) {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        pointer=event.getPointerId(0);
+                        startX=event.getRawX();startY=event.getRawY();
+                        originX=dockX;originY=dockY;moved=false;
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        if (event.getPointerId(0)!=pointer) break;
+                        float dx=event.getRawX()-startX, dy=event.getRawY()-startY;
+                        if (!moved && Math.hypot(dx,dy)<=ui.dp(4)) break;
+                        moved=true;
+                        dockX=bound(originX+dx,0,getWidth()-ui.dp(44));
+                        dockY=bound(originY+dy,ui.dp(8),getHeight()-ui.dp(44)-ui.dp(8));
+                        dock.setTranslationX(dockX);dock.setTranslationY(dockY);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        if (event.getPointerId(event.getActionIndex())==pointer) {
+                            if (!moved) v.performClick();
+                            pointer=-1;
+                        }
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        pointer=-1;
+                        return true;
                 }
                 return true;
             }

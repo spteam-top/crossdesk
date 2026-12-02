@@ -33,6 +33,8 @@ final class VirtualMouseBar extends FrameLayout {
     private final MobileUi ui;
     private final TextView[] keys = new TextView[3];
     private int generation;
+    Runnable onCollapse;
+    void setOnCollapse(Runnable value) { onCollapse = value; }
 
     VirtualMouseBar(MobileUi ui, RemoteMouseInput input) {
         super(ui.context); this.ui = ui; this.input = input;
@@ -72,6 +74,22 @@ final class VirtualMouseBar extends FrameLayout {
         dragHandle.setContentDescription(L10n.tr("按住鼠标图案拖动"));
         addView(dragHandle, new FrameLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT, ui.dp(HEIGHT_DP - SPLIT_Y - PAD), Gravity.BOTTOM));
+
+        // Collapse button: a small X in the top-right corner. Added last so it
+        // sits above the right-button hot zone and consumes its own taps.
+        TextView close = new TextView(ui.context);
+        close.setText("×");
+        close.setTextSize(18);
+        close.setTextColor(Color.WHITE);
+        close.setGravity(Gravity.CENTER);
+        close.setContentDescription(L10n.tr("收起鼠标"));
+        close.setBackground(ui.background(0xCC2B3038, 12));
+        FrameLayout.LayoutParams closeParams = new FrameLayout.LayoutParams(
+                ui.dp(22), ui.dp(22), Gravity.TOP | Gravity.RIGHT);
+        closeParams.rightMargin = ui.dp(3);
+        closeParams.topMargin = ui.dp(3);
+        addView(close, closeParams);
+        close.setOnClickListener(v -> { if (onCollapse != null) { cancelInput(); onCollapse.run(); } });
 
         input.didCancel = this::resetTouches;
         setContentDescription(L10n.tr("虚拟鼠标"));
