@@ -100,9 +100,32 @@ final class RemoteKeyboard extends LinearLayout {
         String current=password();
         input.setText(current);
         if(!current.isEmpty())input.setSelection(current.length());
+        // Eye toggle: check what was typed before saving it.
+        android.widget.LinearLayout row=new android.widget.LinearLayout(getContext());
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(input,new android.widget.LinearLayout.LayoutParams(0,-2,1));
+        FrameLayout eye=new FrameLayout(getContext());
+        eye.setClickable(true);
+        eye.setContentDescription(L10n.tr("显示/隐藏密码"));
+        View eyeShow=ui.icon("eye",MobileUi.SECONDARY),eyeHide=ui.icon("eye_off",MobileUi.SECONDARY);
+        eyeShow.setVisibility(GONE); // start hidden: only the closed eye shows
+        eye.addView(eyeShow,new FrameLayout.LayoutParams(ui.dp(22),ui.dp(22),Gravity.CENTER));
+        eye.addView(eyeHide,new FrameLayout.LayoutParams(ui.dp(22),ui.dp(22),Gravity.CENTER));
+        eye.setOnClickListener(v->{
+            boolean hidden=(input.getInputType()&android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD)!=0;
+            input.setInputType(hidden
+                    ?android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_NORMAL
+                    :android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            input.setTypeface(android.graphics.Typeface.DEFAULT);
+            input.setSelection(input.getText().length());
+            eyeShow.setVisibility(hidden?VISIBLE:GONE);
+            eyeHide.setVisibility(hidden?GONE:VISIBLE);
+        });
+        row.addView(eye,new android.widget.LinearLayout.LayoutParams(ui.dp(46),ui.dp(48)));
         android.app.AlertDialog.Builder builder=new android.app.AlertDialog.Builder(getContext())
                 .setTitle(L10n.tr("访问密码"))
-                .setView(input)
+                .setView(row)
                 .setPositiveButton(L10n.tr("保存密码"),(dialog,which)->savePassword(input.getText().toString()))
                 .setNegativeButton(L10n.tr("取消"),null);
         if(!current.isEmpty())builder.setNeutralButton(L10n.tr("清除"),(dialog,which)->{
