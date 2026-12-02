@@ -25,6 +25,8 @@ final class VirtualMouseBar extends FrameLayout {
     // Mouse silhouette geometry, in dp, shared by the graphic and the hot zones.
     // SPLIT_Y is the bottom of the button band; wheel and both buttons share it.
     private static final int PAD = 4, HALF_W = 48, BUTTON_TOP = 10, SPLIT_Y = 52;
+    // Wheel keeps its 42dp length but sits centered between panel top and seam.
+    private static final int WHEEL_TOP = PAD + 3, WHEEL_H = 42;
     static final int WIDTH_DP = 112, HEIGHT_DP = 100;
     final FrameLayout dragHandle;
     final int pointerLift;
@@ -67,8 +69,8 @@ final class VirtualMouseBar extends FrameLayout {
         addView(keys[2], right);
 
         FrameLayout.LayoutParams wheel = new FrameLayout.LayoutParams(
-                ui.dp(34), ui.dp(SPLIT_Y - BUTTON_TOP), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        wheel.topMargin = ui.dp(BUTTON_TOP);
+                ui.dp(34), ui.dp(WHEEL_H), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        wheel.topMargin = ui.dp(WHEEL_TOP);
         addView(keys[1], wheel);
 
         // Palm rest: a large, obvious grab area covering the lower half of the mouse.
@@ -239,7 +241,7 @@ final class VirtualMouseBar extends FrameLayout {
             canvas.drawLine(left + 4 * d, splitY, right - 4 * d, splitY, seam);
             // Wheel slot keeps its length; buttons end at the same line.
             float wh = 11 * d;
-            canvas.drawRoundRect(new RectF(cx - wh, BUTTON_TOP * d, cx + wh, splitY), wh, wh, seam);
+            canvas.drawRoundRect(new RectF(cx - wh, WHEEL_TOP * d, cx + wh, (WHEEL_TOP + WHEEL_H) * d), wh, wh, seam);
         }
     }
 
