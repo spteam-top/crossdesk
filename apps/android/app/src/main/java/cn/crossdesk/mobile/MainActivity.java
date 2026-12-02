@@ -751,8 +751,10 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     }
     private void renderAppUpdates(){
         boolean available=appUpdates.updateAvailable();
-        if(settingsUpdateDot!=null)settingsUpdateDot.setVisibility(available?View.VISIBLE:View.GONE);
-        if(aboutUpdateDot!=null)aboutUpdateDot.setVisibility(available?View.VISIBLE:View.GONE);
+        // No red dots: the plain "新版本" label in Settings and the About-page
+        // update entry are enough to notice an official release.
+        if(settingsUpdateDot!=null)settingsUpdateDot.setVisibility(View.GONE);
+        if(aboutUpdateDot!=null)aboutUpdateDot.setVisibility(View.GONE);
         if(aboutUpdateLabel!=null)aboutUpdateLabel.setVisibility(available?View.VISIBLE:View.GONE);
         if(settingsUpdateButton!=null)settingsUpdateButton.setContentDescription(available?L10n.tr("设置，有新版本"):L10n.tr("设置"));
         if(aboutUpdateRow!=null)aboutUpdateRow.setContentDescription(available?L10n.tr("关于，有新版本"):L10n.tr("关于"));
