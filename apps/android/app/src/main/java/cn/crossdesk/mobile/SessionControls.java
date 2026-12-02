@@ -173,7 +173,10 @@ final class SessionControls extends FrameLayout {
         ((FrameLayout)mouseDock).addView(ui.icon("mouse",MobileUi.BLUE),new LayoutParams(ui.dp(22),ui.dp(22),Gravity.CENTER));
         mouseDock.setBackground(ui.background(0xFFF5F5F7,22));
         mouseDock.setElevation(ui.dp(7));
-        safeArea.addView(mouseDock,controlsIndex,new FrameLayout.LayoutParams(ui.dp(44),ui.dp(44),Gravity.TOP|Gravity.LEFT));
+        // Live in the SAME container and coordinate space as the orb, so the dock
+        // always reaches exactly the same screen edges the orb can reach. Keeping
+        // it in safeArea made its X offset drift when inset padding was applied.
+        addView(mouseDock,Math.max(0,indexOfChild(orb)+1),new LayoutParams(ui.dp(44),ui.dp(44),Gravity.TOP|Gravity.LEFT));
         dragDock(mouseDock);
         mouseDock.setVisibility(GONE);
     }

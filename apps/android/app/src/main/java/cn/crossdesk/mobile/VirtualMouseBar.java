@@ -81,21 +81,22 @@ final class VirtualMouseBar extends FrameLayout {
         palm.topMargin = ui.dp(SPLIT_Y);
         addView(dragHandle, palm);
 
-        // Collapse button: a black circle straddling the top-right corner, outside
-        // the right-button hot zone so taps there never fire a right click. Added
-        // last so it sits above every other view and consumes its own taps.
+        // Collapse button: a bare X tucked just inside the top-right corner.
+        // Kept fully inside the panel so it never looks clipped at the screen
+        // edge. Added last so it sits above the right-button hot zone and
+        // consumes its own taps.
         TextView close = new TextView(ui.context);
         close.setText("×");
-        close.setTextSize(20);
+        close.setTextSize(16);
         close.setTextColor(Color.WHITE);
         close.setGravity(Gravity.CENTER);
         close.setContentDescription(L10n.tr("收起鼠标"));
         close.setBackground(null);
         close.setShadowLayer(2.5f, 0, 0, 0xFF000000); // bare X stays legible on any desktop
         FrameLayout.LayoutParams closeParams = new FrameLayout.LayoutParams(
-                ui.dp(26), ui.dp(26), Gravity.TOP | Gravity.RIGHT);
-        closeParams.rightMargin = ui.dp(-9); // half outside the panel edge
-        closeParams.topMargin = ui.dp(-9);
+                ui.dp(20), ui.dp(20), Gravity.TOP | Gravity.RIGHT);
+        closeParams.rightMargin = ui.dp(2);
+        closeParams.topMargin = ui.dp(2);
         addView(close, closeParams);
         close.setOnClickListener(v -> { if (onCollapse != null) { cancelInput(); onCollapse.run(); } });
 
@@ -239,14 +240,16 @@ final class VirtualMouseBar extends FrameLayout {
             // Clear seams: left vs right button, and buttons vs palm rest.
             canvas.drawLine(cx, BUTTON_TOP * d, cx, splitY - 2 * d, seam);
             canvas.drawLine(left + 4 * d, splitY, right - 4 * d, splitY, seam);
-            // Wheel slot keeps its length; buttons end at the same line.
-            float wh = 11 * d;
-            canvas.drawRoundRect(new RectF(cx - wh, WHEEL_TOP * d, cx + wh, (WHEEL_TOP + WHEEL_H) * d), wh, wh, seam);
+            // Rectangular wheel strip, slightly wider than the treads so the
+            // scrolling lines stay fully inside the frame.
+            float wh = 13 * d;
+            canvas.drawRect(new RectF(cx - wh, WHEEL_TOP * d, cx + wh, (WHEEL_TOP + WHEEL_H) * d), seam);
         }
     }
 
-    /** Flat, uniformly colored treads follow the finger, wrapping every 5 dp. */
-    private static final int TREAD_W = 22, TREAD_H = 42;
+    /** Flat, uniformly colored treads follow the finger, wrapping every 5 dp.
+     *  The tread band is a plain rectangle, inset a little from the wheel slot. */
+    private static final int TREAD_W = 22, TREAD_H = 38;
     private static final class WheelKey extends TextView {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path clip = new Path();
@@ -254,7 +257,7 @@ final class VirtualMouseBar extends FrameLayout {
         private float phase = 2;
         WheelKey(MobileUi ui) {
             super(ui.context); density = getResources().getDisplayMetrics().density;
-            clip.addRoundRect(new RectF(0,0,TREAD_W,TREAD_H),3,3,Path.Direction.CW);
+            clip.addRect(new RectF(0,0,TREAD_W,TREAD_H),Path.Direction.CW);
         }
         void advance(float distance) {
             phase = (phase + distance / density * .65f) % 5;
