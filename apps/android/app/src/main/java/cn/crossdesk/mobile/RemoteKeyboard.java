@@ -77,26 +77,21 @@ final class RemoteKeyboard extends LinearLayout {
     void setPlatform(String value){hostPlatform=RemoteShortcuts.platform(value);shortcutPanel.platform(hostPlatform);if(opened)render();}
     void setRemoteKey(String value){remoteKey=value==null?"":value;}
     private String password(){try{return secrets.get("unlock:"+remoteKey);}catch(Exception error){return "";}}
-    // Unlock = wake the locked screen, then type the saved password, then Enter.
-    // A locked host idles on the clock page where nothing has focus; the leading
-    // Enter wakes it — straight to the desktop on a password-less host, or to
-    // the password box when one is set. Harmless if the desktop is already up.
-    // With no password saved this tap IS the wake-up; long press edits it.
+    // One-tap unlock: type the saved password into the remote field, then Enter.
+    // No leading wake-up Enter: on the login screen it would submit an empty
+    // password first and break the attempt. The user taps the screen to reach
+    // the password box, then taps 解锁.
     void sendPassword(){
         if(switching)return;
-        actions.chord(13,new int[0]);
         String value=password();
-        if(value.isEmpty())return;
-        postDelayed(()->{
-            if(switching)return;
-            if(!actions.textEdit(0,value)){
-                Toast.makeText(getContext(),L10n.tr("当前远端不支持直接输入此文本，请使用支持文本输入的被控端版本，或通过剪贴板发送"),Toast.LENGTH_SHORT).show();
-                return;
-            }
-            // Enter follows behind the text edit on the same RTC task queue; the
-            // short delay only covers the host injecting the text into the field.
-            postDelayed(()->{if(!switching)actions.chord(13,new int[0]);},300);
-        },400);
+        if(value.isEmpty()){showPasswordDialog();return;}
+        if(!actions.textEdit(0,value)){
+            Toast.makeText(getContext(),L10n.tr("当前远端不支持直接输入此文本，请使用支持文本输入的被控端版本，或通过剪贴板发送"),Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // Enter follows behind the text edit on the same RTC task queue; the short
+        // delay only covers the host injecting the text into the login field.
+        postDelayed(()->{if(!switching)actions.chord(13,new int[0]);},300);
     }
     void showPasswordDialog(){
         EditText input=new EditText(getContext());
