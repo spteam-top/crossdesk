@@ -192,6 +192,7 @@ final class SessionControls extends FrameLayout {
         float orbBottom=orb.getY()+orb.getHeight();
         dockX=getWidth()-ui.dp(44);
         dockY=bound(orbBottom+ui.dp(6),ui.dp(8),getHeight()-ui.dp(44)-ui.dp(8));
+        if(mouseDock!=null){mouseDock.animate().cancel();mouseDock.setAlpha(1f);}
         positionMouse();
     }
     private void expandMouse(){cancelMouseInput();mouseCollapsed=false;mouseVisible=true;dockIdle=false;closeMenu();positionMouse();}
@@ -224,24 +225,23 @@ final class SessionControls extends FrameLayout {
     }
     private void layoutDock(){
         if(mouseDock==null)return;
-        float x=dockX;
-        if(dockIdle)x+=dockX<getWidth()/2f?-ui.dp(22):ui.dp(22);
-        mouseDock.setX(x);mouseDock.setY(dockY);
+        mouseDock.setX(dockX);mouseDock.setY(dockY);
     }
     private void setDockIdle(boolean idle){
         if(dockIdle==idle)return;
         dockIdle=idle;
         if(mouseDock==null)return;
-        mouseDock.animate().alpha(idle?0.45f:1f).setDuration(160)
+        // Match the control orb: slide halfway off the edge and fade, both animated.
+        float inset=dockDockedLeft?-ui.dp(22):ui.dp(22);
+        mouseDock.animate().x(idle?dockX+inset:dockX).alpha(idle?0.5f:1f).setDuration(160)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-        layoutDock();
     }
     private void updateDockIdleTimer(){
         removeCallbacks(hideIdleDock);
-        if(isAttachedToWindow()&&hasWindowFocus()&&!pictureInPicture&&
+        if(isAttachedToWindow()&&hasWindowFocus()&&!pictureInPicture&&menu==null&&
                 mouseDock!=null&&mouseDock.getVisibility()==VISIBLE&&!dockDragging&&!dockIdle){
             postDelayed(hideIdleDock,3000);
-        }
+        }else if(menu!=null)setDockIdle(false);
     }
     private void finishDockTouch(){
         if(dockDragging){
