@@ -24,7 +24,7 @@ import android.widget.TextView;
 final class VirtualMouseBar extends FrameLayout {
     // Mouse silhouette geometry, in dp, shared by the graphic and the hot zones.
     private static final int PAD = 4, HALF_W = 48, SPLIT_Y = 68;
-    static final int WIDTH_DP = 112, HEIGHT_DP = 160;
+    static final int WIDTH_DP = 112, HEIGHT_DP = 116;
     final FrameLayout dragHandle;
     final int pointerLift;
     private final Path pointer = new Path();
@@ -45,6 +45,7 @@ final class VirtualMouseBar extends FrameLayout {
         pointer.lineTo(8, 10); pointer.lineTo(15, 10);
         pointer.close();
         setMotionEventSplittingEnabled(true);
+        setClipChildren(false); // let the collapse button hang off the top-right corner
 
         // The mouse picture fills the whole view; buttons sit on top of it.
         addView(new MouseGraphic(ui.context),
@@ -75,19 +76,20 @@ final class VirtualMouseBar extends FrameLayout {
         addView(dragHandle, new FrameLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT, ui.dp(HEIGHT_DP - SPLIT_Y - PAD), Gravity.BOTTOM));
 
-        // Collapse button: a small X in the top-right corner. Added last so it
-        // sits above the right-button hot zone and consumes its own taps.
+        // Collapse button: a black circle straddling the top-right corner, outside
+        // the right-button hot zone so taps there never fire a right click. Added
+        // last so it sits above every other view and consumes its own taps.
         TextView close = new TextView(ui.context);
         close.setText("×");
-        close.setTextSize(18);
+        close.setTextSize(20);
         close.setTextColor(Color.WHITE);
         close.setGravity(Gravity.CENTER);
         close.setContentDescription(L10n.tr("收起鼠标"));
-        close.setBackground(ui.background(0xCC2B3038, 12));
+        close.setBackground(ui.background(0xFF1C1C1E, 13)); // full circle at 26dp
         FrameLayout.LayoutParams closeParams = new FrameLayout.LayoutParams(
-                ui.dp(22), ui.dp(22), Gravity.TOP | Gravity.RIGHT);
-        closeParams.rightMargin = ui.dp(3);
-        closeParams.topMargin = ui.dp(3);
+                ui.dp(26), ui.dp(26), Gravity.TOP | Gravity.RIGHT);
+        closeParams.rightMargin = ui.dp(-9); // half outside the panel edge
+        closeParams.topMargin = ui.dp(-9);
         addView(close, closeParams);
         close.setOnClickListener(v -> { if (onCollapse != null) { cancelInput(); onCollapse.run(); } });
 
