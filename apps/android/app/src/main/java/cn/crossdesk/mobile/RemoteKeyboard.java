@@ -77,15 +77,16 @@ final class RemoteKeyboard extends LinearLayout {
     void setPlatform(String value){hostPlatform=RemoteShortcuts.platform(value);shortcutPanel.platform(hostPlatform);if(opened)render();}
     void setRemoteKey(String value){remoteKey=value==null?"":value;}
     private String password(){try{return secrets.get("unlock:"+remoteKey);}catch(Exception error){return "";}}
-    // One-tap unlock: wake the host, type the saved password, press Enter.
-    // A freshly locked screen first shows the clock page where no field has
-    // focus, so typing there goes nowhere — the leading Enter brings up the
-    // password box (harmless when the box is already up).
+    // Unlock = wake the locked screen, then type the saved password, then Enter.
+    // A locked host idles on the clock page where nothing has focus; the leading
+    // Enter wakes it — straight to the desktop on a password-less host, or to
+    // the password box when one is set. Harmless if the desktop is already up.
+    // With no password saved this tap IS the wake-up; long press edits it.
     void sendPassword(){
         if(switching)return;
-        String value=password();
-        if(value.isEmpty()){showPasswordDialog();return;}
         actions.chord(13,new int[0]);
+        String value=password();
+        if(value.isEmpty())return;
         postDelayed(()->{
             if(switching)return;
             if(!actions.textEdit(0,value)){

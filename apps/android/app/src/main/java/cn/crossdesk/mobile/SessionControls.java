@@ -261,16 +261,7 @@ final class SessionControls extends FrameLayout {
         updateDockIdleTimer();
     }
     void setMuted(boolean value){muted=value;if(menu!=null&&menuPage.equals("controls"))openMenu("controls");}
-    private boolean wakeSent;
-    void videoSize(int width,int height){
-        waiting.setVisibility(GONE);
-        // A locked host idles on the clock page where nothing has focus. One
-        // Enter right after the first frame wakes it straight to the desktop
-        // (no password) or to the password box (with password), so the remote
-        // screen never needs a manual first tap. Sent once per connection.
-        if(!wakeSent){wakeSent=true;actions.chord(13,new int[0]);}
-        if(gameActive)gamePad.setVisibility(VISIBLE);positionMouse();
-    }
+    void videoSize(int width,int height){waiting.setVisibility(GONE);if(gameActive)gamePad.setVisibility(VISIBLE);positionMouse();}
     void resetVideoStatistics(){statistics(new RemoteNetworkStatistics.Snapshot(network.report,0,0,0,Double.NaN,network.rtt,network.remoteEncoder,network.localDecoder));}
     void statistics(RemoteNetworkStatistics.Snapshot value){network=value;renderNetwork();}
     void videoSettings(RemoteVideoSettings value){
