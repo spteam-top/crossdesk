@@ -29,6 +29,8 @@ final class SessionControls extends FrameLayout {
     private final IntConsumer keyboardInsetChanged;
     private VirtualMouseBar mouseBar;
     private View mouseDock;
+    private View unlockButton;
+    private boolean imeShown;
     private float dockX = -1, dockY = -1;
     private boolean dockDockedLeft, dockDragging, dockIdle;
     private boolean mouseVisible = true, mouseCollapsed = false, pictureInPicture;
@@ -73,7 +75,7 @@ final class SessionControls extends FrameLayout {
     SessionControls(Context context,MobileUi ui,IntConsumer keyboardInsetChanged,Actions actions){
         super(context);this.ui=ui;this.actions=actions;
         this.keyboardInsetChanged = keyboardInsetChanged;
-        keyboard=new RemoteKeyboard(context,ui,actions,()->{requestLayout();positionMouse();});
+        keyboard=new RemoteKeyboard(context,ui,actions,()->{requestLayout();positionMouse();refreshUnlockLabel();syncUnlockVisibility();});
         addView(keyboard,new LayoutParams(-1,ui.dp(44),Gravity.BOTTOM));
         // This container must remain transparent to remote touch outside its controls.
         waiting=ui.column();waiting.setMinimumWidth(ui.dp(200));waiting.setGravity(Gravity.CENTER);waiting.setPadding(ui.dp(20),ui.dp(20),ui.dp(20),ui.dp(20));waiting.setBackground(ui.background(0xB0202024,14));
@@ -119,9 +121,41 @@ final class SessionControls extends FrameLayout {
             }
             return false;
         });
+        // Floating unlock pill: low centre of the picture, visible without the
+        // keyboard, so a locked host can be opened in one tap.
+        TextView unlock=new TextView(context);
+        unlock.setGravity(Gravity.CENTER);
+        unlock.setTextSize(14);
+        unlock.setTextColor(Color.WHITE);
+        unlock.setPadding(ui.dp(20),ui.dp(10),ui.dp(20),ui.dp(10));
+        android.graphics.drawable.GradientDrawable unlockBg=ui.background(0xE6222429,22);
+        unlockBg.setStroke(ui.dp(1),0x40FFFFFF);
+        unlock.setBackground(unlockBg);
+        unlock.setElevation(ui.dp(6));
+        unlock.setClickable(true);
+        unlock.setFocusable(true);
+        unlock.setOnClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);keyboard.sendPassword();refreshUnlockLabel();});
+        unlock.setOnLongClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);keyboard.showPasswordDialog();return true;});
+        unlockButton=unlock;
+        addView(unlock,new LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
+        refreshUnlockLabel();
+    }
+    private void refreshUnlockLabel(){
+        if(!(unlockButton instanceof TextView))return;
+        boolean saved=keyboard.hasPassword();
+        ((TextView)unlockButton).setText(L10n.tr(saved?"一键解锁":"设置解锁密码"));
+        unlockButton.setContentDescription(L10n.tr(saved?"一键输入密码并回车，长按修改密码":"设置解锁密码并可一键输入"));
+    }
+    @Override protected void onSizeChanged(int width,int height,int oldWidth,int oldHeight){
+        super.onSizeChanged(width,height,oldWidth,oldHeight);
+        if(unlockButton==null)return;
+        // Keep the pill in the lower-middle band whatever the screen size is.
+        LayoutParams params=(LayoutParams)unlockButton.getLayoutParams();
+        params.bottomMargin=Math.max(ui.dp(72),(int)(height*0.2f));
+        unlockButton.setLayoutParams(params);
     }
     void setRelative(boolean value){relative=value;if(menu!=null&&menuPage.equals("controls"))openMenu("controls");}
-    void setRemoteKey(String value){keyboard.setRemoteKey(value);}
+    void setRemoteKey(String value){keyboard.setRemoteKey(value);refreshUnlockLabel();}
     void setHostPlatform(String platform){
         keyboard.setPlatform(platform);
         boolean visible="windows".equals(platform);
@@ -159,6 +193,7 @@ final class SessionControls extends FrameLayout {
             addView(gamePad, 0, new LayoutParams(-1, -1));
         }
         gamePad.setVisibility(gameActive && waiting.getVisibility() == GONE ? VISIBLE : GONE);
+        if(unlockButton!=null)unlockButton.setVisibility(gameActive?GONE:VISIBLE);
         positionMouse();
     }
     void attachMouseBar(FrameLayout safeArea, int controlsIndex, VirtualMouseBar bar) {
@@ -547,7 +582,18 @@ final class SessionControls extends FrameLayout {
     }
     boolean closeKeyboard(){return keyboard.close();}
     void resetKeyboardContext(){keyboard.resetContext();}
-    void keyboardInsets(int height,boolean visible,int navigation){keyboard.updateInsets(height,visible,navigation);}
+    void keyboardInsets(int height,boolean visible,int navigation){
+        keyboard.updateInsets(height,visible,navigation);
+        // While the keyboard (and its own 密码 key) is up, the floating pill would
+        // only overlap it.
+        imeShown=visible;syncUnlockVisibility();
+    }
+    private void syncUnlockVisibility(){
+        if(unlockButton==null)return;
+        // The keyboard carries its own 密码 key, so the pill steps aside while it
+        // is open, and during game pad use.
+        unlockButton.setVisibility(gameActive||imeShown||keyboard.isOpen()?GONE:VISIBLE);
+    }
     private void toggleKeyboard(){keyboard.bringToFront();keyboard.toggle();}
     @android.annotation.SuppressLint("ClickableViewAccessibility") // Tap dispatches performClick; dragging is an additional action.
     private void drag(View handle,View target,Runnable tap){
