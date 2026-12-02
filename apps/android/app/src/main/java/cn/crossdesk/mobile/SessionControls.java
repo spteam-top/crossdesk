@@ -163,6 +163,10 @@ final class SessionControls extends FrameLayout {
     }
     void attachMouseBar(FrameLayout safeArea, int controlsIndex, VirtualMouseBar bar) {
         mouseBar=bar;
+        // The collapse X hangs off the panel's top edge. Clipping is decided by
+        // the PARENT container, so without this the parent cuts the bar's drawing
+        // at the panel bounds and beheads the X ("整齐切掉一半").
+        safeArea.setClipChildren(false);
         // Keep the bar above the video for split touch, and below the orb and menu.
         safeArea.addView(bar,controlsIndex,new FrameLayout.LayoutParams(ui.dp(VirtualMouseBar.WIDTH_DP),ui.dp(VirtualMouseBar.HEIGHT_DP),Gravity.TOP|Gravity.LEFT));
         drag(bar.dragHandle,bar,null);
