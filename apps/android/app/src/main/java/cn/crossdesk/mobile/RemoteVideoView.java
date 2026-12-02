@@ -237,7 +237,14 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
                 virtualY = active.normalizedY(tipMaxY - 16 * density);
             }
             active.fitMouseBar(virtualX, virtualY, tipMaxX, tipMaxY);
-            virtualMouse.setTranslationX(active.left() + virtualX * active.width());
+            // At 1x map the panel across the whole phone width (letterbox included)
+            // so it can dock at the physical screen edge like the control orb;
+            // mapping over the desktop image alone leaves it stuck at the black bars.
+            // When zoomed the desktop fills the screen, so keep the exact tracking.
+            float barX = active.isZoomed()
+                    ? active.left() + virtualX * active.width()
+                    : virtualX * tipMaxX;
+            virtualMouse.setTranslationX(barX);
             virtualMouse.setTranslationY(active.top() + virtualY * active.height() + virtualMouse.pointerLift);
         }
         video.setScaleX(active.scale()); video.setScaleY(active.scale());
