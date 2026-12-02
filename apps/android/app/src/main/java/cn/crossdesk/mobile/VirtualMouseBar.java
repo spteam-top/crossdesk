@@ -81,10 +81,9 @@ final class VirtualMouseBar extends FrameLayout {
         palm.topMargin = ui.dp(SPLIT_Y);
         addView(dragHandle, palm);
 
-        // Collapse button: a bare X tucked just inside the top-right corner.
-        // Kept fully inside the panel so it never looks clipped at the screen
-        // edge. Added last so it sits above the right-button hot zone and
-        // consumes its own taps.
+        // Collapse button: a small bare X straddling the top-right corner, same
+        // spot as before, just smaller. Added last so it sits above the
+        // right-button hot zone and consumes its own taps.
         TextView close = new TextView(ui.context);
         close.setText("×");
         close.setTextSize(16);
@@ -95,8 +94,8 @@ final class VirtualMouseBar extends FrameLayout {
         close.setShadowLayer(2.5f, 0, 0, 0xFF000000); // bare X stays legible on any desktop
         FrameLayout.LayoutParams closeParams = new FrameLayout.LayoutParams(
                 ui.dp(20), ui.dp(20), Gravity.TOP | Gravity.RIGHT);
-        closeParams.rightMargin = ui.dp(2);
-        closeParams.topMargin = ui.dp(2);
+        closeParams.rightMargin = ui.dp(-8); // straddle the panel edge like before
+        closeParams.topMargin = ui.dp(-8);
         addView(close, closeParams);
         close.setOnClickListener(v -> { if (onCollapse != null) { cancelInput(); onCollapse.run(); } });
 
