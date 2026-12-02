@@ -77,19 +77,25 @@ final class RemoteKeyboard extends LinearLayout {
     void setPlatform(String value){hostPlatform=RemoteShortcuts.platform(value);shortcutPanel.platform(hostPlatform);if(opened)render();}
     void setRemoteKey(String value){remoteKey=value==null?"":value;}
     private String password(){try{return secrets.get("unlock:"+remoteKey);}catch(Exception error){return "";}}
-    // One-tap unlock: type the saved password into the remote field, then Enter.
-    // Reachable without the keyboard, so it must not depend on the IME being open.
+    // One-tap unlock: wake the host, type the saved password, press Enter.
+    // A freshly locked screen first shows the clock page where no field has
+    // focus, so typing there goes nowhere — the leading Enter brings up the
+    // password box (harmless when the box is already up).
     void sendPassword(){
         if(switching)return;
         String value=password();
         if(value.isEmpty()){showPasswordDialog();return;}
-        if(!actions.textEdit(0,value)){
-            Toast.makeText(getContext(),L10n.tr("当前远端不支持直接输入此文本，请使用支持文本输入的被控端版本，或通过剪贴板发送"),Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // Enter follows behind the text edit on the same RTC task queue; the short
-        // delay only covers the host injecting the text into the login field.
-        postDelayed(()->{if(!switching)actions.chord(13,new int[0]);},300);
+        actions.chord(13,new int[0]);
+        postDelayed(()->{
+            if(switching)return;
+            if(!actions.textEdit(0,value)){
+                Toast.makeText(getContext(),L10n.tr("当前远端不支持直接输入此文本，请使用支持文本输入的被控端版本，或通过剪贴板发送"),Toast.LENGTH_SHORT).show();
+                return;
+            }
+            // Enter follows behind the text edit on the same RTC task queue; the
+            // short delay only covers the host injecting the text into the field.
+            postDelayed(()->{if(!switching)actions.chord(13,new int[0]);},300);
+        },400);
     }
     void showPasswordDialog(){
         EditText input=new EditText(getContext());
