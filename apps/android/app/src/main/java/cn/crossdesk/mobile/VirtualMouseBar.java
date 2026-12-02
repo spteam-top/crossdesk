@@ -27,6 +27,7 @@ final class VirtualMouseBar extends FrameLayout {
     static final int WIDTH_DP = 112, HEIGHT_DP = 160;
     final FrameLayout dragHandle;
     final int pointerLift;
+    int pointerOffset;
     private final Path pointer = new Path();
     private final Paint pointerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RemoteMouseInput input;
@@ -39,6 +40,7 @@ final class VirtualMouseBar extends FrameLayout {
     VirtualMouseBar(MobileUi ui, RemoteMouseInput input) {
         super(ui.context); this.ui = ui; this.input = input;
         pointerLift = ui.dp(24);
+        pointerOffset = pointerLift;
         pointer.moveTo(0, 0);
         pointer.lineTo(1, 16); pointer.lineTo(5, 12);
         pointer.lineTo(9, 19); pointer.lineTo(12, 17);

@@ -237,8 +237,21 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
                 virtualY = active.normalizedY(tipMaxY - 16 * density);
             }
             active.fitMouseBar(virtualX, virtualY, tipMaxX, tipMaxY);
+            float tipY = active.top() + virtualY * active.height();
+            float density = getResources().getDisplayMetrics().density;
+            float barH = VirtualMouseBar.HEIGHT_DP * density;
+            float margin = 8 * density;
+            // Keep the whole mouse graphic on screen. When the pointer tip nears
+            // the bottom bezel the graphic would hang off-screen, so flip it above
+            // the tip (arrow in front, keys behind) instead of losing it entirely.
+            float offset = virtualMouse.pointerLift;
+            if (tipY + offset + barH > getHeight() - margin) {
+                offset = -barH - 2 * density;
+                if (tipY + offset < margin) offset = margin - tipY;
+            }
+            virtualMouse.pointerOffset = offset;
             virtualMouse.setTranslationX(active.left() + virtualX * active.width());
-            virtualMouse.setTranslationY(active.top() + virtualY * active.height() + virtualMouse.pointerLift);
+            virtualMouse.setTranslationY(tipY + offset);
         }
         video.setScaleX(active.scale()); video.setScaleY(active.scale());
         video.setTranslationX(active.offsetX()); video.setTranslationY(active.offsetY());
@@ -475,7 +488,7 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
                 viewport.panBy(focusX - twoFingerX, focusY - twoFingerY);
                 if (virtualMouse != null) {
                     virtualX = viewport.normalizedX(virtualMouse.getTranslationX());
-                    virtualY = viewport.normalizedY(virtualMouse.getTranslationY() - virtualMouse.pointerLift);
+                    virtualY = viewport.normalizedY(virtualMouse.getTranslationY() - virtualMouse.pointerOffset);
                 }
                 applyViewport();
             }
