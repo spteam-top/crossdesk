@@ -26,7 +26,9 @@ final class RemoteKeyboard extends LinearLayout {
     private final HorizontalScrollView quickScroll;
     private final TextView panelTitle;
     private final RemoteShortcutPanel shortcutPanel;
+    private final SecretStore secrets;
     private String hostPlatform="unknown";
+    private String remoteKey="";
     private boolean shortcuts;
     private final Set<Integer> modifiers=new LinkedHashSet<>();
     private final SparseIntArray heights=new SparseIntArray();
@@ -42,6 +44,7 @@ final class RemoteKeyboard extends LinearLayout {
             public void key(int code){actions.key(code);}
         });
         shortcutPanel=new RemoteShortcutPanel(context,ui,this::sendShortcut,()->{render();changed.run();});
+        secrets=new SecretStore(context);
         FrameLayout header=new FrameLayout(context);addView(header,new LayoutParams(-1,ui.dp(44)));
         header.addView(editor,new FrameLayout.LayoutParams(1,1,Gravity.BOTTOM));
         toolbar=ui.row();toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setPadding(ui.dp(6),0,ui.dp(6),0);
@@ -72,6 +75,47 @@ final class RemoteKeyboard extends LinearLayout {
     boolean isOpen(){return opened;}
     boolean isComputer(){return computer;}
     void setPlatform(String value){hostPlatform=RemoteShortcuts.platform(value);shortcutPanel.platform(hostPlatform);if(opened)render();}
+    void setRemoteKey(String value){remoteKey=value==null?"":value;}
+    private String password(){try{return secrets.get("unlock:"+remoteKey);}catch(Exception error){return "";}}
+    // One-tap unlock: type the saved password into the remote field, then Enter.
+    private void sendPassword(){
+        if(!opened||switching)return;
+        String value=password();
+        if(value.isEmpty()){showPasswordDialog();return;}
+        if(!actions.textEdit(0,value)){
+            Toast.makeText(getContext(),L10n.tr("当前远端不支持直接输入此文本，请使用支持文本输入的被控端版本，或通过剪贴板发送"),Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // Enter follows behind the text edit on the same RTC task queue; the short
+        // delay only covers the host injecting the text into the login field.
+        postDelayed(()->{if(opened)actions.chord(13,new int[0]);},300);
+    }
+    private void showPasswordDialog(){
+        EditText input=new EditText(getContext());
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        input.setHint(L10n.tr("访问密码"));
+        String current=password();
+        input.setText(current);
+        if(!current.isEmpty())input.setSelection(current.length());
+        android.app.AlertDialog.Builder builder=new android.app.AlertDialog.Builder(getContext())
+                .setTitle(L10n.tr("访问密码"))
+                .setView(input)
+                .setPositiveButton(L10n.tr("保存密码"),(dialog,which)->savePassword(input.getText().toString()))
+                .setNegativeButton(L10n.tr("取消"),null);
+        if(!current.isEmpty())builder.setNeutralButton(L10n.tr("清除"),(dialog,which)->{
+            secrets.remove("unlock:"+remoteKey);
+            Toast.makeText(getContext(),L10n.tr("已清除解锁密码"),Toast.LENGTH_SHORT).show();
+        });
+        builder.show();
+    }
+    private void savePassword(String value){
+        try{
+            if(value.isEmpty())secrets.remove("unlock:"+remoteKey);else secrets.put("unlock:"+remoteKey,value);
+            Toast.makeText(getContext(),L10n.tr("已保存密码"),Toast.LENGTH_SHORT).show();
+        }catch(Exception error){
+            Toast.makeText(getContext(),L10n.tr("密码保存失败，本次连接仍可使用"),Toast.LENGTH_SHORT).show();
+        }
+    }
     int bottomInset(){return opened&&!computer?imeHeight:0;}
     private int sizeKey(){Configuration c=getResources().getConfiguration();return c.screenWidthDp*10000+c.screenHeightDp;}
     private int keyAreaHeight(){
@@ -196,6 +240,12 @@ final class RemoteKeyboard extends LinearLayout {
             quickKeys.addView(win,new LayoutParams(-2,ui.dp(44)));
         }
         for(RemoteShortcuts.Item item:shortcutPanel.store.pinned(hostPlatform)){TextView key=button(item.title(),()->sendShortcut(item));key.setContentDescription(item.title()+", "+item.chord());quickKeys.addView(key,new LayoutParams(-2,ui.dp(44)));}
+        // Sits right after the pinned copy/paste keys: tap types the saved
+        // password and presses Enter, long press edits or clears it.
+        TextView unlock=button(L10n.tr("密码"),this::sendPassword);
+        unlock.setContentDescription(L10n.tr("一键输入密码并回车，长按设置密码"));
+        unlock.setOnLongClickListener(view->{feedback(view);showPasswordDialog();return true;});
+        quickKeys.addView(unlock,new LayoutParams(-2,ui.dp(44)));
         for(TextView view:new TextView[]{lettersButton,functionsButton}){
             boolean selected=(view==functionsButton)==functions;view.setSelected(selected);
             view.setTextColor(selected?(dark()?0xFFA8C7FA:0xFF185ABC):foreground());

@@ -94,8 +94,8 @@ final class VirtualMouseBar extends FrameLayout {
         close.setShadowLayer(2.5f, 0, 0, 0xFF000000); // bare X stays legible on any desktop
         FrameLayout.LayoutParams closeParams = new FrameLayout.LayoutParams(
                 ui.dp(20), ui.dp(20), Gravity.TOP | Gravity.RIGHT);
-        closeParams.rightMargin = ui.dp(0); // hug the panel's top-right corner, nothing hangs past the right edge
-        closeParams.topMargin = ui.dp(-8);
+        closeParams.rightMargin = ui.dp(8); // right edge flush with the panel body's right edge
+        closeParams.topMargin = ui.dp(-12); // bottom edge clears the right key by 2dp
         addView(close, closeParams);
         close.setOnClickListener(v -> { if (onCollapse != null) { cancelInput(); onCollapse.run(); } });
 
