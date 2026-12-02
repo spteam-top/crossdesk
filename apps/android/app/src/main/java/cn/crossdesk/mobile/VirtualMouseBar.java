@@ -23,8 +23,9 @@ import android.widget.TextView;
 @SuppressLint("ViewConstructor")
 final class VirtualMouseBar extends FrameLayout {
     // Mouse silhouette geometry, in dp, shared by the graphic and the hot zones.
-    private static final int PAD = 4, HALF_W = 48, SPLIT_Y = 68;
-    static final int WIDTH_DP = 112, HEIGHT_DP = 116;
+    // SPLIT_Y is the bottom of the button band; wheel and both buttons share it.
+    private static final int PAD = 4, HALF_W = 48, BUTTON_TOP = 10, SPLIT_Y = 52;
+    static final int WIDTH_DP = 112, HEIGHT_DP = 100;
     final FrameLayout dragHandle;
     final int pointerLift;
     private final Path pointer = new Path();
@@ -56,25 +57,27 @@ final class VirtualMouseBar extends FrameLayout {
         keys[2] = key(L10n.tr("鼠标右键，按住并拖动，松开结束拖拽"), 2);
 
         FrameLayout.LayoutParams left = new FrameLayout.LayoutParams(
-                ui.dp(HALF_W), ui.dp(SPLIT_Y - PAD), Gravity.TOP | Gravity.LEFT);
-        left.leftMargin = ui.dp(PAD); left.topMargin = ui.dp(PAD);
+                ui.dp(HALF_W), ui.dp(SPLIT_Y - BUTTON_TOP), Gravity.TOP | Gravity.LEFT);
+        left.leftMargin = ui.dp(PAD); left.topMargin = ui.dp(BUTTON_TOP);
         addView(keys[0], left);
 
         FrameLayout.LayoutParams right = new FrameLayout.LayoutParams(
-                ui.dp(HALF_W), ui.dp(SPLIT_Y - PAD), Gravity.TOP | Gravity.RIGHT);
-        right.rightMargin = ui.dp(PAD); right.topMargin = ui.dp(PAD);
+                ui.dp(HALF_W), ui.dp(SPLIT_Y - BUTTON_TOP), Gravity.TOP | Gravity.RIGHT);
+        right.rightMargin = ui.dp(PAD); right.topMargin = ui.dp(BUTTON_TOP);
         addView(keys[2], right);
 
         FrameLayout.LayoutParams wheel = new FrameLayout.LayoutParams(
-                ui.dp(34), ui.dp(42), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        wheel.topMargin = ui.dp(PAD + 6);
+                ui.dp(34), ui.dp(SPLIT_Y - BUTTON_TOP), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        wheel.topMargin = ui.dp(BUTTON_TOP);
         addView(keys[1], wheel);
 
         // Palm rest: a large, obvious grab area covering the lower half of the mouse.
         dragHandle = new FrameLayout(ui.context);
         dragHandle.setContentDescription(L10n.tr("按住鼠标图案拖动"));
-        addView(dragHandle, new FrameLayout.LayoutParams(
-                LayoutParams.MATCH_PARENT, ui.dp(HEIGHT_DP - SPLIT_Y - PAD), Gravity.BOTTOM));
+        FrameLayout.LayoutParams palm = new FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, ui.dp(HEIGHT_DP - SPLIT_Y - PAD), Gravity.TOP);
+        palm.topMargin = ui.dp(SPLIT_Y);
+        addView(dragHandle, palm);
 
         // Collapse button: a black circle straddling the top-right corner, outside
         // the right-button hot zone so taps there never fire a right click. Added
@@ -225,18 +228,18 @@ final class VirtualMouseBar extends FrameLayout {
             float d = getResources().getDisplayMetrics().density;
             float cx = getWidth() / 2f, top = PAD * d, bottom = getHeight() - PAD * d;
             float halfW = Math.min(getWidth() / 2f - 6 * d, HALF_W * d);
-            float splitY = top + SPLIT_Y * d;
+            float splitY = SPLIT_Y * d;
             float left = cx - halfW, right = cx + halfW;
             float corner = 10 * d;
             // Square panel body: small even corners instead of a mouse silhouette.
             canvas.drawRoundRect(new RectF(left, top, right, bottom), corner, corner, fill);
             canvas.drawRoundRect(new RectF(left, top, right, bottom), corner, corner, stroke);
             // Clear seams: left vs right button, and buttons vs palm rest.
-            canvas.drawLine(cx, top + 3 * d, cx, splitY - 2 * d, seam);
+            canvas.drawLine(cx, BUTTON_TOP * d, cx, splitY - 2 * d, seam);
             canvas.drawLine(left + 4 * d, splitY, right - 4 * d, splitY, seam);
-            // Wheel slot matches the enlarged wheel hot zone.
+            // Wheel slot keeps its length; buttons end at the same line.
             float wh = 11 * d;
-            canvas.drawRoundRect(new RectF(cx - wh, top + 6 * d, cx + wh, top + 48 * d), wh, wh, seam);
+            canvas.drawRoundRect(new RectF(cx - wh, BUTTON_TOP * d, cx + wh, splitY), wh, wh, seam);
         }
     }
 
