@@ -482,9 +482,26 @@ final class SessionControls extends FrameLayout {
     private void drag(View handle,View target,Runnable tap){
         if (tap != null) handle.setOnClickListener(v -> tap.run());
         handle.setOnTouchListener(new View.OnTouchListener() {
-            float startX, startY, originX, originY;
+            float startX, startY, originX, originY, edgeY;
             boolean moved;
             int pointer = -1;
+            Runnable edgeTick;
+
+            // The palm rest reaches the screen bottom before the pointer tip does.
+            // Keep advancing the pointer while the finger rests near the bottom edge.
+            private void startEdgeTick(View view){
+                if(edgeTick!=null)return;
+                edgeTick=new Runnable(){public void run(){
+                    if(pointer==-1||!moved){edgeTick=null;return;}
+                    int[] loc=new int[2];getLocationOnScreen(loc);
+                    float zone=ui.dp(72),bottom=loc[1]+getHeight();
+                    if(edgeY>bottom-zone){
+                        gameVideo.moveMouseBar(0,(edgeY-(bottom-zone))*.10f+ui.dp(1f));
+                    }
+                    view.postOnAnimation(this);
+                }};
+                view.postOnAnimation(edgeTick);
+            }
 
             @Override public boolean onTouch(View v, MotionEvent event) {
                 switch (event.getActionMasked()) {
@@ -497,6 +514,7 @@ final class SessionControls extends FrameLayout {
                         }
                         pointer = event.getPointerId(0);
                         startX = event.getRawX(); startY = event.getRawY();
+                        edgeY = startY;
                         moved = false;
                         break;
                     case MotionEvent.ACTION_MOVE:
@@ -513,6 +531,8 @@ final class SessionControls extends FrameLayout {
                         } else {
                             gameVideo.moveMouseBar(dx, dy);
                             startX = event.getRawX(); startY = event.getRawY();
+                            edgeY = startY;
+                            startEdgeTick(v);
                         }
                         positionPrivacyNotice();
                         break;
@@ -522,11 +542,13 @@ final class SessionControls extends FrameLayout {
                             if (!moved && tap != null) v.performClick();
                             if (target == orb) finishOrbTouch();
                             pointer = -1;
+                            if (edgeTick != null) { v.removeCallbacks(edgeTick); edgeTick = null; }
                         }
                         break;
                     case MotionEvent.ACTION_CANCEL:
                         if (target == orb) finishOrbTouch();
                         pointer = -1;
+                        if (edgeTick != null) { v.removeCallbacks(edgeTick); edgeTick = null; }
                         break;
                 }
                 return true;
