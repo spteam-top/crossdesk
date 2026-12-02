@@ -63,7 +63,7 @@ final class VirtualMouseBar extends FrameLayout {
         addView(keys[2], right);
 
         FrameLayout.LayoutParams wheel = new FrameLayout.LayoutParams(
-                ui.dp(24), ui.dp(42), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+                ui.dp(34), ui.dp(42), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         wheel.topMargin = ui.dp(PAD + 6);
         addView(keys[1], wheel);
 
@@ -218,13 +218,13 @@ final class VirtualMouseBar extends FrameLayout {
             canvas.drawLine(cx, top + 3 * d, cx, splitY - 2 * d, seam);
             canvas.drawLine(cx - halfW + 5 * d, splitY, cx + halfW - 5 * d, splitY, seam);
             // Wheel slot matches the enlarged wheel hot zone.
-            float wh = 7 * d;
+            float wh = 11 * d;
             canvas.drawRoundRect(new RectF(cx - wh, top + 6 * d, cx + wh, top + 48 * d), wh, wh, seam);
         }
     }
 
     /** Flat, uniformly colored treads follow the finger, wrapping every 5 dp. */
-    private static final int TREAD_W = 14, TREAD_H = 42;
+    private static final int TREAD_W = 22, TREAD_H = 42;
     private static final class WheelKey extends TextView {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path clip = new Path();
