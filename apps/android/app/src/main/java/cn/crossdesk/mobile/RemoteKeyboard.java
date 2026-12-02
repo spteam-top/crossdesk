@@ -77,7 +77,6 @@ final class RemoteKeyboard extends LinearLayout {
     void setPlatform(String value){hostPlatform=RemoteShortcuts.platform(value);shortcutPanel.platform(hostPlatform);if(opened)render();}
     void setRemoteKey(String value){remoteKey=value==null?"":value;}
     private String password(){try{return secrets.get("unlock:"+remoteKey);}catch(Exception error){return "";}}
-    boolean hasPassword(){return !password().isEmpty();}
     // One-tap unlock: type the saved password into the remote field, then Enter.
     // Reachable without the keyboard, so it must not depend on the IME being open.
     void sendPassword(){
@@ -107,7 +106,6 @@ final class RemoteKeyboard extends LinearLayout {
         if(!current.isEmpty())builder.setNeutralButton(L10n.tr("清除"),(dialog,which)->{
             secrets.remove("unlock:"+remoteKey);
             Toast.makeText(getContext(),L10n.tr("已清除解锁密码"),Toast.LENGTH_SHORT).show();
-            changed.run();
         });
         builder.show();
     }
@@ -118,8 +116,6 @@ final class RemoteKeyboard extends LinearLayout {
         }catch(Exception error){
             Toast.makeText(getContext(),L10n.tr("密码保存失败，本次连接仍可使用"),Toast.LENGTH_SHORT).show();
         }
-        // Refresh the floating unlock pill label (设置密码 -> 一键解锁).
-        changed.run();
     }
     int bottomInset(){return opened&&!computer?imeHeight:0;}
     private int sizeKey(){Configuration c=getResources().getConfiguration();return c.screenWidthDp*10000+c.screenHeightDp;}
