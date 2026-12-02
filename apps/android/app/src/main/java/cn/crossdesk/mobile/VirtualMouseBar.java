@@ -24,9 +24,11 @@ import android.widget.TextView;
 final class VirtualMouseBar extends FrameLayout {
     // Mouse silhouette geometry, in dp, shared by the graphic and the hot zones.
     // SPLIT_Y is the bottom of the button band; wheel and both buttons share it.
-    private static final int PAD = 4, HALF_W = 48, BUTTON_TOP = 10, SPLIT_Y = 52;
+    // BUTTON_TOP starts at the wheel's top edge so the seam and both button hot
+    // zones line up with the wheel instead of hanging 3dp lower.
+    private static final int PAD = 4, HALF_W = 48, BUTTON_TOP = 7, SPLIT_Y = 52;
     // Wheel keeps its 42dp length but sits centered between panel top and seam.
-    private static final int WHEEL_TOP = PAD + 3, WHEEL_H = 42;
+    private static final int WHEEL_TOP = BUTTON_TOP, WHEEL_H = 42;
     static final int WIDTH_DP = 112, HEIGHT_DP = 100;
     final FrameLayout dragHandle;
     final int pointerLift;
