@@ -30,6 +30,7 @@ final class SessionControls extends FrameLayout {
     private VirtualMouseBar mouseBar;
     private View mouseDock;
     private float dockX = -1, dockY = -1;
+    private boolean dockDockedLeft, dockDragging, dockIdle;
     private boolean mouseVisible = true, mouseCollapsed = false, pictureInPicture;
     private ScrollView menuScroll;
     private int menuColumns=3;
@@ -68,6 +69,7 @@ final class SessionControls extends FrameLayout {
     private boolean orbDockedLeft, orbDragging, orbPressed, orbHovered, orbIdle;
     private float orbDragX, orbY;
     private final Runnable hideIdleOrb = () -> setOrbIdle(true);
+    private final Runnable hideIdleDock = () -> setDockIdle(true);
     SessionControls(Context context,MobileUi ui,IntConsumer keyboardInsetChanged,Actions actions){
         super(context);this.ui=ui;this.actions=actions;
         this.keyboardInsetChanged = keyboardInsetChanged;
@@ -181,13 +183,13 @@ final class SessionControls extends FrameLayout {
         if(value){cancelMouseInput();closeMenu();closeKeyboard();}
         setVisibility(value?GONE:VISIBLE);positionMouse();updateOrbIdleTimer();
     }
-    private void toggleMouse(){cancelMouseInput();mouseVisible=!mouseVisible;mouseCollapsed=false;closeMenu();positionMouse();}
+    private void toggleMouse(){cancelMouseInput();mouseVisible=!mouseVisible;mouseCollapsed=false;dockIdle=false;closeMenu();positionMouse();}
     private void collapseMouse(){
-        cancelMouseInput();mouseCollapsed=true;closeMenu();
-        if(mouseBar!=null){dockX=mouseBar.getTranslationX();dockY=mouseBar.getTranslationY();}
+        cancelMouseInput();mouseCollapsed=true;dockIdle=false;dockDragging=false;closeMenu();
+        if(mouseBar!=null){dockX=mouseBar.getX();dockY=mouseBar.getY();}
         positionMouse();
     }
-    private void expandMouse(){cancelMouseInput();mouseCollapsed=false;mouseVisible=true;closeMenu();positionMouse();}
+    private void expandMouse(){cancelMouseInput();mouseCollapsed=false;mouseVisible=true;dockIdle=false;closeMenu();positionMouse();}
     private void positionMouse(){
         if(mouseBar==null)return;
         boolean mouseReady=!gameActive&&(gameVideo==null||!gameVideo.nativeTouchEnabled())&&!pictureInPicture&&mouseVisible&&!mouseCollapsed&&waiting.getVisibility()==GONE;
@@ -209,10 +211,41 @@ final class SessionControls extends FrameLayout {
             if(dockReady){
                 dockX=bound(dockX,0,getWidth()-ui.dp(44));
                 dockY=bound(dockY,ui.dp(8),getHeight()-ui.dp(44)-ui.dp(8));
-                mouseDock.setTranslationX(dockX);mouseDock.setTranslationY(dockY);
+                layoutDock();
             }
             mouseDock.setVisibility(dockReady?VISIBLE:GONE);
+            updateDockIdleTimer();
         }
+    }
+    private void layoutDock(){
+        if(mouseDock==null)return;
+        float x=dockX;
+        if(dockIdle)x+=dockX<getWidth()/2f?-ui.dp(22):ui.dp(22);
+        mouseDock.setX(x);mouseDock.setY(dockY);
+    }
+    private void setDockIdle(boolean idle){
+        if(dockIdle==idle)return;
+        dockIdle=idle;
+        if(mouseDock==null)return;
+        mouseDock.animate().alpha(idle?0.45f:1f).setDuration(160)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        layoutDock();
+    }
+    private void updateDockIdleTimer(){
+        removeCallbacks(hideIdleDock);
+        if(isAttachedToWindow()&&hasWindowFocus()&&!pictureInPicture&&
+                mouseDock!=null&&mouseDock.getVisibility()==VISIBLE&&!dockDragging&&!dockIdle){
+            postDelayed(hideIdleDock,3000);
+        }
+    }
+    private void finishDockTouch(){
+        if(dockDragging){
+            dockDockedLeft=dockX+ui.dp(22)<getWidth()/2f;
+            dockX=dockDockedLeft?0:getWidth()-ui.dp(44);
+            dockDragging=false;
+            layoutDock();
+        }
+        updateDockIdleTimer();
     }
     void setMuted(boolean value){muted=value;if(menu!=null&&menuPage.equals("controls"))openMenu("controls");}
     void videoSize(int width,int height){waiting.setVisibility(GONE);if(gameActive)gamePad.setVisibility(VISIBLE);positionMouse();}
@@ -594,24 +627,29 @@ final class SessionControls extends FrameLayout {
                     case MotionEvent.ACTION_DOWN:
                         pointer=event.getPointerId(0);
                         startX=event.getRawX();startY=event.getRawY();
+                        // Wake the chip: restores full alpha and drops the idle inset.
+                        if(dockIdle)setDockIdle(false);
                         originX=dockX;originY=dockY;moved=false;
+                        removeCallbacks(hideIdleDock);
                         return true;
                     case MotionEvent.ACTION_MOVE:
                         if (event.getPointerId(0)!=pointer) break;
                         float dx=event.getRawX()-startX, dy=event.getRawY()-startY;
                         if (!moved && Math.hypot(dx,dy)<=ui.dp(4)) break;
-                        moved=true;
+                        moved=true;dockDragging=true;
                         dockX=bound(originX+dx,0,getWidth()-ui.dp(44));
                         dockY=bound(originY+dy,ui.dp(8),getHeight()-ui.dp(44)-ui.dp(8));
-                        dock.setTranslationX(dockX);dock.setTranslationY(dockY);
+                        layoutDock();
                         return true;
                     case MotionEvent.ACTION_UP:
                         if (event.getPointerId(event.getActionIndex())==pointer) {
                             if (!moved) v.performClick();
+                            else finishDockTouch();
                             pointer=-1;
                         }
                         return true;
                     case MotionEvent.ACTION_CANCEL:
+                        finishDockTouch();
                         pointer=-1;
                         return true;
                 }
