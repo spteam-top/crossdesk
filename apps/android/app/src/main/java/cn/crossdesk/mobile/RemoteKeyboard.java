@@ -243,12 +243,7 @@ final class RemoteKeyboard extends LinearLayout {
             quickKeys.addView(win,new LayoutParams(-2,ui.dp(44)));
         }
         for(RemoteShortcuts.Item item:shortcutPanel.store.pinned(hostPlatform)){TextView key=button(item.title(),()->sendShortcut(item));key.setContentDescription(item.title()+", "+item.chord());quickKeys.addView(key,new LayoutParams(-2,ui.dp(44)));}
-        // Sits right after the pinned copy/paste keys: tap types the saved
-        // password and presses Enter, long press edits or clears it.
-        TextView unlock=button(L10n.tr("密码"),this::sendPassword);
-        unlock.setContentDescription(L10n.tr("一键输入密码并回车，长按设置密码"));
-        unlock.setOnLongClickListener(view->{feedback(view);showPasswordDialog();return true;});
-        quickKeys.addView(unlock,new LayoutParams(-2,ui.dp(44)));
+        // No 密码 key here any more: the control menu has the 解锁 button.
         for(TextView view:new TextView[]{lettersButton,functionsButton}){
             boolean selected=(view==functionsButton)==functions;view.setSelected(selected);
             view.setTextColor(selected?(dark()?0xFFA8C7FA:0xFF185ABC):foreground());
