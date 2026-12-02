@@ -469,6 +469,10 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
         twoFingerY = focusY;
     }
     private void moveTwoFingers(float focusX, float focusY, float span) {
+        // The panel-to-screen mapping differs at 1x (phone-wide) and when zoomed
+        // (desktop image), so remember which one produced the current position
+        // before zooming; the read-back below must invert the matching mapping.
+        boolean wasZoomed = viewport.isZoomed();
         // Accumulate small span changes until the pinch threshold is crossed.
         if (Math.abs(span - pinchSpan) >= pinchSlop) pinching = true;
         if (pinching) {
@@ -481,7 +485,14 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
                 viewportPanActive = true;
                 viewport.panBy(focusX - twoFingerX, focusY - twoFingerY);
                 if (virtualMouse != null) {
-                    virtualX = viewport.normalizedX(virtualMouse.getTranslationX());
+                    // Invert the mapping that produced the current panel position.
+                    // At 1x the panel sits at virtualX * tipMaxX across the whole
+                    // phone, which can lie inside the letterbox; reading it back
+                    // with the desktop-image mapping would clamp the pointer into
+                    // a screen corner as soon as a pinch starts.
+                    virtualX = wasZoomed
+                            ? viewport.normalizedX(virtualMouse.getTranslationX())
+                            : Math.max(0, Math.min(1, virtualMouse.getTranslationX() / Math.max(1, tipMaxX)));
                     virtualY = viewport.normalizedY(virtualMouse.getTranslationY() - virtualMouse.pointerLift);
                 }
                 applyViewport();
