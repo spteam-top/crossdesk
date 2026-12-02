@@ -27,7 +27,6 @@ final class VirtualMouseBar extends FrameLayout {
     static final int WIDTH_DP = 112, HEIGHT_DP = 160;
     final FrameLayout dragHandle;
     final int pointerLift;
-    int pointerOffset;
     private final Path pointer = new Path();
     private final Paint pointerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RemoteMouseInput input;
@@ -40,7 +39,6 @@ final class VirtualMouseBar extends FrameLayout {
     VirtualMouseBar(MobileUi ui, RemoteMouseInput input) {
         super(ui.context); this.ui = ui; this.input = input;
         pointerLift = ui.dp(24);
-        pointerOffset = pointerLift;
         pointer.moveTo(0, 0);
         pointer.lineTo(1, 16); pointer.lineTo(5, 12);
         pointer.lineTo(9, 19); pointer.lineTo(12, 17);
@@ -204,8 +202,8 @@ final class VirtualMouseBar extends FrameLayout {
         for (int i=0;i<keys.length;i++) if (keys[i] != null) highlight(keys[i], i, false);
     }
 
-    /** A real mouse silhouette: split left/right button line and a wheel slot are
-     *  all part of the one drawing the hot zones sit on. */
+    /** A squared-off button panel: a rectangular body with clear seams splitting
+     *  the left/right buttons, the palm rest and a central wheel slot. */
     @SuppressLint("ViewConstructor")
     private final class MouseGraphic extends View {
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -225,18 +223,14 @@ final class VirtualMouseBar extends FrameLayout {
             float cx = getWidth() / 2f, top = PAD * d, bottom = getHeight() - PAD * d;
             float halfW = Math.min(getWidth() / 2f - 6 * d, HALF_W * d);
             float splitY = top + SPLIT_Y * d;
-            Path body = new Path();
-            body.moveTo(cx, top);
-            body.quadTo(cx + halfW, top, cx + halfW, splitY);
-            body.quadTo(cx + halfW, bottom, cx, bottom);
-            body.quadTo(cx - halfW, bottom, cx - halfW, splitY);
-            body.quadTo(cx - halfW, top, cx, top);
-            body.close();
-            canvas.drawPath(body, fill);
-            canvas.drawPath(body, stroke);
+            float left = cx - halfW, right = cx + halfW;
+            float corner = 10 * d;
+            // Square panel body: small even corners instead of a mouse silhouette.
+            canvas.drawRoundRect(new RectF(left, top, right, bottom), corner, corner, fill);
+            canvas.drawRoundRect(new RectF(left, top, right, bottom), corner, corner, stroke);
             // Clear seams: left vs right button, and buttons vs palm rest.
             canvas.drawLine(cx, top + 3 * d, cx, splitY - 2 * d, seam);
-            canvas.drawLine(cx - halfW + 5 * d, splitY, cx + halfW - 5 * d, splitY, seam);
+            canvas.drawLine(left + 4 * d, splitY, right - 4 * d, splitY, seam);
             // Wheel slot matches the enlarged wheel hot zone.
             float wh = 11 * d;
             canvas.drawRoundRect(new RectF(cx - wh, top + 6 * d, cx + wh, top + 48 * d), wh, wh, seam);
